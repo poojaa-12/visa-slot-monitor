@@ -1,0 +1,59 @@
+name: Visa Slot Monitor
+
+on:
+  # Run every 10 minutes
+  schedule:
+    - cron: "*/10 * * * *"
+
+  # Allow manual trigger from GitHub UI
+  workflow_dispatch:
+
+jobs:
+  check-slots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          pip install --upgrade pip
+          pip install .
+
+      - name: Install Playwright browsers
+        run: playwright install chromium --with-deps
+
+      - name: Download previous state
+        uses: actions/download-artifact@v4
+        with:
+          name: visa-monitor-state
+          path: .
+        continue-on-error: true  # First run won't have state
+
+      - name: Run monitor pipeline
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          NOTIFY_EMAIL: ${{ secrets.NOTIFY_EMAIL }}
+          FROM_EMAIL: ${{ secrets.FROM_EMAIL || 'onboarding@resend.dev' }}
+          SLOT_DATE_START: ${{ vars.SLOT_DATE_START || '2026-02-01' }}
+          SLOT_DATE_END: ${{ vars.SLOT_DATE_END || '2026-08-31' }}
+          VISA_TYPES: ${{ vars.VISA_TYPES || 'B1/B2' }}
+          LOCATIONS: ${{ vars.LOCATIONS || 'Hyderabad' }}
+          NUM_PEOPLE: ${{ vars.NUM_PEOPLE || '2' }}
+        run: python -m visa_monitor
+
+      - name: Upload state for next run
+        uses: actions/upload-artifact@v4
+        if: always()  # Save state even if pipeline had warnings
+        with:
+          name: visa-monitor-state
+          path: state.json
+          retention-days: 7
+          overwrite: true

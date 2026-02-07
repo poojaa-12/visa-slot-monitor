@@ -1,0 +1,20 @@
+[project]
+name = "visa-slot-monitor"
+version = "0.1.0"
+description = "Pipeline to monitor US visa B1/B2 biometric slot availability in Hyderabad and send email alerts"
+requires-python = ">=3.12"
+dependencies = [
+    "playwright",
+    "beautifulsoup4",
+    "httpx",
+    "pydantic>=2.0",
+    "pydantic-settings>=2.0",
+    "resend",
+]
+
+[project.scripts]
+visa-monitor = "visa_monitor.runner:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
